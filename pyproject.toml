@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "datacore-cli"
-version = "0.1.0"
+version = "0.1.1"
 description = "Official CLI for DataCore - Vietnamese financial and alternative data"
 readme = "README.md"
 requires-python = ">=3.10"
