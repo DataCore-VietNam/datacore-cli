@@ -1,10 +1,9 @@
-"""DataCore CLI — main entrypoint."""
+"""DataCore CLI - main entrypoint."""
 
 from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Optional
 
 import typer
 from rich.console import Console
@@ -12,7 +11,7 @@ from rich.table import Table
 
 app = typer.Typer(
     name="datacore",
-    help="DataCore — Vietnamese financial and alternative data, from your terminal.",
+    help="DataCore - Vietnamese financial and alternative data, from your terminal.",
     no_args_is_help=True,
 )
 console = Console()
@@ -65,7 +64,7 @@ def products(domain: str = typer.Argument(..., help="Domain ID")):
 
 
 @app.command()
-def datasets(product: Optional[str] = typer.Option(None, "--product", "-p")):
+def datasets(product: str | None = typer.Option(None, "--product", "-p")):
     """List datasets, optionally filtered by product."""
     items = _client().list_datasets(product=product)
     table = Table(title="Datasets")
@@ -87,7 +86,7 @@ def meta(dataset_id: str = typer.Argument(...)):
 def schema(dataset_id: str = typer.Argument(...)):
     """Show column-level schema."""
     cols = _client().dataset(dataset_id).schema()
-    table = Table(title=f"{dataset_id} — schema")
+    table = Table(title=f"{dataset_id} - schema")
     table.add_column("Column", style="cyan")
     table.add_column("Type", style="green")
     table.add_column("Description")
@@ -109,8 +108,8 @@ def sample(
 @app.command()
 def get(
     dataset_id: str = typer.Argument(...),
-    start: Optional[str] = typer.Option(None, "--start"),
-    end: Optional[str] = typer.Option(None, "--end"),
+    start: str | None = typer.Option(None, "--start"),
+    end: str | None = typer.Option(None, "--end"),
     output: Path = typer.Option(..., "--output", "-o", help="Output file (.csv or .parquet)"),
 ):
     """Download a dataset to local disk."""
@@ -141,7 +140,7 @@ def config_show():
 def config_set(key: str = typer.Argument(...), value: str = typer.Argument(...)):
     """Set a config key."""
     from datacore_cli import config as cfg_mod
-    cfg = cfg_mod.set_value(key, value)
+    cfg_mod.set_value(key, value)
     console.print(f"[green]Set {key}={value}[/green] → {cfg_mod.CONFIG_FILE}")
 
 
@@ -161,11 +160,17 @@ def mcp(
     output: Path = typer.Option(None, "--output", "-o"),
 ):
     """Write the DataCore entry into Claude Desktop's MCP config."""
-    from datacore import write_claude_desktop_config
     api_key = os.environ.get("DATACORE_API_KEY")
     if not api_key:
         console.print("[red]DATACORE_API_KEY not set[/red]")
         raise typer.Exit(1)
+    try:
+        from datacore import write_claude_desktop_config
+    except ImportError:
+        console.print(
+            "[red]The installed datacore SDK does not provide write_claude_desktop_config.[/red]"
+        )
+        raise typer.Exit(1) from None
     written = write_claude_desktop_config(api_key, path=output)
     console.print(f"[green]Wrote config to {written}[/green]")
     console.print("Restart Claude Desktop to pick it up.")
